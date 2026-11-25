@@ -1,0 +1,5 @@
+[mcp_servers.local_voice_workstation]
+command = "C:/path/to/local-voice-workstation/.venv/Scripts/python.exe"
+args = ["C:/path/to/local-voice-workstation/scripts/voice_mcp.py"]
+startup_timeout_sec = 30
+tool_timeout_sec = 900

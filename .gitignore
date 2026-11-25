@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+voicebox-source/
+models/
+hf-home/
+data/
+outputs/
+logs/
+*.local.toml
