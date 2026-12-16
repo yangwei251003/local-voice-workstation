@@ -65,14 +65,21 @@ def generate(text,voice,size='0.6B',instruct=None,output=None,quiet=False,speed=
     return result
 
 def clone(name,audio,transcript):
-    profile=create_profile({'name':name,'description':'Local reference voice; supplied to local service only.','language':'zh','voice_type':'cloned','default_engine':'qwen'})
-    if profile['sample_count']:return profile
     p=pathlib.Path(audio).resolve()
+    if not p.is_file():
+        raise FileNotFoundError('Select an existing local reference file before creating a profile.')
+    content=p.read_bytes()
+    if not content:
+        raise ValueError('The selected reference file is empty.')
+    profile=create_profile({'name':name,'description':'Local reference voice; supplied to local service only.','language':'zh','voice_type':'cloned','default_engine':'qwen'})
+    if profile['sample_count']:
+        return {'profile':profile,'sample':None,'reused':True,'changed':False,
+                'reason':'Existing sample retained. No new sample was added.'}
     boundary='LocalVoice'+uuid.uuid4().hex
-    body=(f'--{boundary}\r\nContent-Disposition: form-data; name="reference_text"\r\n\r\n{transcript}\r\n--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="reference.wav"\r\nContent-Type: audio/wav\r\n\r\n').encode()+p.read_bytes()+f'\r\n--{boundary}--\r\n'.encode()
+    body=(f'--{boundary}\r\nContent-Disposition: form-data; name="reference_text"\r\n\r\n{transcript}\r\n--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="reference.wav"\r\nContent-Type: audio/wav\r\n\r\n').encode()+content+f'\r\n--{boundary}--\r\n'.encode()
     req=urllib.request.Request(BASE+'/profiles/'+profile['id']+'/samples',data=body,headers={'Content-Type':'multipart/form-data; boundary='+boundary},method='POST')
     with urllib.request.urlopen(req,timeout=120) as r:sample=json.load(r)
-    return {'profile':profile,'sample':sample}
+    return {'profile':profile,'sample':sample,'reused':False,'changed':True,'reason':'Sample added.'}
 
 def main():
     p=argparse.ArgumentParser();sub=p.add_subparsers(dest='command',required=True)
@@ -91,8 +98,10 @@ def main():
             if active.get('generations') or active.get('downloads') or status.get('direct_generation_active'):raise RuntimeError('Voice jobs are active; wait for them before stopping the service.')
             result=request('/shutdown',{},'POST')
         print(json.dumps(result,ensure_ascii=False));return
+    if a.command=='clone' and not pathlib.Path(a.audio).is_file():
+        p.error("Select an existing local reference file.")
     ensure_started()
-    if a.command=='voices':result=profiles()
+    if a.command=='voices' :result=profiles()
     elif a.command=='start':result=ensure_started()
     elif a.command=='seed-presets':
         builtins = {
