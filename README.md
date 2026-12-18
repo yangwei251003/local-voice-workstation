@@ -40,3 +40,7 @@ HTTP 仅监听 127.0.0.1:17493，兼容音频基址为 http://127.0.0.1:17493/v1
 ## 许可
 
 桥接源码采用 [MIT](LICENSE)。[Voicebox](https://github.com/jamiepine/voicebox) 按其原 MIT 许可分发，固定版本的 CPU 补丁附带[原许可](patches/VOICEBOX-LICENSE)。[Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) 代码与所列官方权重依据上游许可证获取。
+
+## 使用与边界 · 离线检查
+
+`python scripts/readiness.py`。先补 Python、FFmpeg 和后端入口，再查看目标模型 missing 与 wrong_size。逐版本检查文件大小，不下载、不读取音频、不加载模型，不保证哈希或推理可用。
